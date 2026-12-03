@@ -106,6 +106,7 @@ td.n,th.n{text-align:center;width:4.2em}
   </div>
 </header>
 <nav class="weeks" id="weeks" aria-label="Chọn tuần"></nav>
+<div class="wrap" id="gameLink" style="padding:8px 14px 0"><a class="btn" href="schulte.html" style="display:block;text-align:center;text-decoration:none;background:var(--gold-soft);border-color:var(--gold);color:#7a5200;font-weight:600">🔎 Trò tìm số (bảng Schulte)</a></div>
 <nav class="days" id="days" aria-label="Chọn ngày"></nav>
 <main id="main"></main>
 
@@ -206,6 +207,7 @@ function switchKid(k){
 }
 function renderTop(){
   renderKids();
+  document.getElementById("gameLink").hidden = KID!=="pooh";
   var gd = gameDays(), played = count(state.played, gd), passed = count(state.passed, gd);
   var redo = gd.filter(needsRedo).length;
   document.getElementById("sPlayed").textContent = "Đã chơi "+played+"/"+gd.length;

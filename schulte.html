@@ -1,0 +1,130 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#2f7d6d">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="icon" type="image/png" href="icon-192.png">
+<title>Tìm số cùng Pooh</title>
+<style>
+:root{--bg:#f6f3ec;--card:#fff;--ink:#23302d;--mute:#667570;--line:#e3ded2;--main:#2f7d6d;--on:#fff;--sun:#ffd36b;--bad:#b4513f}
+*{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.45 system-ui,sans-serif}
+main{max-width:460px;margin:0 auto;padding:14px 14px calc(14px + env(safe-area-inset-bottom))}
+.back{color:var(--main);display:inline-block;padding:4px 0}
+h1{font-size:22px;margin:0 0 10px;text-align:center}
+button{font:inherit;color:inherit;border:1px solid var(--line);background:var(--card);border-radius:12px;min-height:42px;cursor:pointer}
+.seg{display:flex;gap:6px;margin-bottom:8px}.seg button{flex:1}
+.seg button[aria-pressed=true]{background:var(--main);border-color:var(--main);color:var(--on);font-weight:700}
+.bar{display:flex;justify-content:space-between;align-items:baseline;margin:10px 2px 6px;font-variant-numeric:tabular-nums}
+.bar b{font-size:24px}
+#wrap{position:relative;aspect-ratio:1;width:100%}
+#grid{display:grid;gap:5px;height:100%}
+#grid button{border-radius:10px;font-weight:800;padding:0;min-height:0;min-width:0;touch-action:manipulation;user-select:none}
+#grid button.ok{background:var(--line);color:var(--mute)}
+#grid button.no{background:var(--bad);color:#fff}
+#dot{position:absolute;left:50%;top:50%;width:52px;height:52px;margin:-26px;border-radius:50%;border:3px solid var(--bad);opacity:.55;pointer-events:none}
+#cover{position:absolute;inset:0;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:12px;background:var(--card);border:2px dashed var(--line);border-radius:16px;text-align:center;padding:20px}
+#cover[hidden],#dot[hidden]{display:none}
+#go{background:var(--sun);color:#3a2a00;border:0;font-size:22px;font-weight:800;padding:12px 40px;border-radius:99px}
+#msg{font-size:18px;font-weight:700}
+.opts{display:flex;flex-wrap:wrap;gap:6px 16px;margin:12px 2px;font-size:15px}
+section{background:var(--card);border:1px solid var(--line);border-radius:14px;padding:10px 14px;margin-top:10px}
+section h2{font-size:16px;margin:0 0 6px}
+table{width:100%;border-collapse:collapse;font-variant-numeric:tabular-nums}
+td,th{text-align:left;padding:4px 0;border-top:1px solid var(--line);font-weight:400}
+th{color:var(--mute);border:0}
+summary{font-weight:700;cursor:pointer}
+</style>
+</head>
+<body>
+<main>
+<a class="back" href="./index.html">← Về lộ trình</a>
+<h1>🔎 Tìm số cùng Pooh</h1>
+<div class="seg" id="who"></div>
+<div class="seg" id="size"></div>
+<div class="bar"><span>Tìm số <b id="next">1</b></span><span><b id="time">0.0</b> giây · sai <span id="err">0</span></span></div>
+<div id="wrap">
+  <div id="grid"></div>
+  <div id="dot" hidden></div>
+  <div id="cover"><div id="msg" role="status">Chạm các số theo thứ tự từ 1, càng nhanh càng tốt!</div><button id="go">Bắt đầu</button></div>
+</div>
+<div class="opts">
+  <label><input type="checkbox" id="oDot" checked> Vòng đỏ giữa bảng</label>
+  <label><input type="checkbox" id="oMark" checked> Làm mờ số đã tìm</label>
+  <label><input type="checkbox" id="oSnd" checked> Âm thanh</label>
+  <button id="stop">Dừng lượt</button>
+</div>
+<section><h2 id="bt">Kỷ lục</h2><table id="best"></table></section>
+<section><h2>Các lượt gần đây</h2><table id="hist"></table></section>
+<section><details><summary>Cách chơi cùng con</summary>
+<p>Ngồi cạnh con, để máy vừa tầm mắt. Mắt cố gắng nhìn vào vòng đỏ giữa bảng và tìm số bằng tầm nhìn xung quanh (cách tập thường gặp của bảng Schulte).</p>
+<p>Con mới chơi thì bắt đầu từ bảng 3×3, quen rồi mới lên 4×4 và 5×5. Mỗi lần vài lượt là đủ, dừng khi con còn thấy vui.</p>
+<p>So con với chính con hôm trước, đừng so với bố. Khen sự cố gắng.</p></details></section>
+</main>
+<script>
+const $=id=>document.getElementById(id);
+const KEY='tt-schulte-v1';
+let log=[];try{log=JSON.parse(localStorage.getItem(KEY))||[]}catch(e){}
+const P=['Pooh','Bố'],S=[3,4,5];
+let who='Pooh',n=3,next=1,errs=0,t0=0,tick=null,ac=null;
+function seg(el,items,label,get,set){
+  el.innerHTML='';
+  items.forEach(v=>{const b=document.createElement('button');b.textContent=label(v);b.setAttribute('aria-pressed',get()===v);
+    b.onclick=()=>{set(v);reset();draw()};el.appendChild(b)});
+}
+function draw(){
+  seg($('who'),P,v=>(v==='Pooh'?'🧒 ':'👨 ')+v,()=>who,v=>who=v);
+  seg($('size'),S,v=>v+'×'+v,()=>n,v=>n=v);
+  $('bt').textContent='Kỷ lục bảng '+n+'×'+n;
+  const row=(a,tag='td')=>'<tr>'+a.map(x=>`<${tag}>${x}</${tag}>`).join('')+'</tr>';
+  $('best').innerHTML=row(['Người chơi','Nhanh nhất','Số lượt'],'th')+P.map(p=>{
+    const r=log.filter(x=>x.p===p&&x.n===n);
+    return row([p,r.length?Math.min(...r.map(x=>x.t)).toFixed(1)+' giây':'–',r.length])}).join('');
+  $('hist').innerHTML=log.length?row(['Ai','Bảng','Giây','Sai'],'th')+log.slice(-8).reverse().map(x=>row([x.p,x.n+'×'+x.n,x.t.toFixed(1),x.e])).join(''):'<tr><td>Chưa có lượt nào.</td></tr>';
+}
+function build(){
+  const a=Array.from({length:n*n},(_,i)=>i+1);
+  for(let i=a.length-1;i>0;i--){const j=Math.random()*(i+1)|0;[a[i],a[j]]=[a[j],a[i]]}
+  const g=$('grid');g.innerHTML='';g.style.gridTemplate=`repeat(${n},1fr)/repeat(${n},1fr)`;
+  a.forEach(v=>{const b=document.createElement('button');b.textContent=v;b.style.fontSize={3:'44px',4:'34px',5:'28px'}[n];
+    b.onpointerdown=()=>tap(b,v);b.onclick=e=>{if(e.detail===0)tap(b,v)};g.appendChild(b)});
+}
+function beep(f,d=.08){
+  if(!$('oSnd').checked)return;
+  try{ac=ac||new AudioContext();ac.resume();const o=ac.createOscillator(),v=ac.createGain();o.frequency.value=f;v.gain.value=.12;o.connect(v);v.connect(ac.destination);o.start();o.stop(ac.currentTime+d)}catch(e){}
+}
+function reset(msg){
+  clearInterval(tick);tick=null;next=1;errs=0;
+  $('next').textContent=1;$('err').textContent=0;$('time').textContent='0.0';
+  $('grid').innerHTML='';$('dot').hidden=true;$('cover').hidden=false;
+  $('msg').textContent=msg||`${who} chơi bảng ${n}×${n}: chạm lần lượt từ 1 đến ${n*n}.`;
+}
+function start(){
+  reset();build();$('cover').hidden=true;$('dot').hidden=!$('oDot').checked;
+  t0=performance.now();tick=setInterval(()=>$('time').textContent=((performance.now()-t0)/1000).toFixed(1),100);
+}
+function tap(b,v){
+  if(!tick||v<next)return;
+  if(v!==next){errs++;$('err').textContent=errs;beep(160,.18);b.classList.add('no');setTimeout(()=>b.classList.remove('no'),300);return}
+  beep(500+next*20);
+  if($('oMark').checked)b.classList.add('ok');
+  if(next<n*n){$('next').textContent=++next;return}
+  const t=Math.round((performance.now()-t0)/100)/10;
+  const old=log.filter(x=>x.p===who&&x.n===n).map(x=>x.t);
+  log.push({p:who,n,t,e:errs});log=log.slice(-500);
+  try{localStorage.setItem(KEY,JSON.stringify(log))}catch(e){}
+  const rec=old.length&&t<Math.min(...old);
+  reset(`${rec?'🏆 Kỷ lục mới! ':'🎉 Giỏi lắm! '}${who} xong trong ${t.toFixed(1)} giây, sai ${errs} lần.`);
+  $('go').textContent='Chơi lại';draw();
+  [660,880,1100].forEach((f,i)=>setTimeout(()=>beep(f,.15),i*130));
+}
+$('go').onclick=start;
+$('stop').onclick=()=>reset();
+$('oDot').onchange=()=>$('dot').hidden=!($('oDot').checked&&tick);
+draw();
+if('serviceWorker' in navigator)navigator.serviceWorker.register('sw.js').catch(()=>{});
+</script>
+</body>
+</html>
