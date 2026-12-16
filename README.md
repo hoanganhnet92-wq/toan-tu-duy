@@ -1,4 +1,7 @@
-# Toán tư duy cho bé 4 tuổi
+# Toán tư duy cho Pooh và Tin
 
-Lộ trình 7 ngày, mỗi ngày 10–15 phút, có 2 ô tích: đã chơi và đạt yêu cầu.
+- `index.html`: lộ trình 4 tuần (mỗi bé một bộ trò), có theo dõi đã chơi, đạt yêu cầu, ghi chú, sao lưu.
+- `cubes.html`: lộ trình Cubes theo hướng Singapore Math (vật thật, hình ảnh, ký hiệu), 7 bước đi theo mức bé đạt.
+- `schulte.html`: trò tìm số (bảng Schulte).
+
 Tiến độ lưu trên trình duyệt (localStorage).
