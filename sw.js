@@ -1,5 +1,5 @@
-var CACHE = "toan-tu-duy-v7";
-var FILES = ["./","./index.html","./schulte.html","./cubes.html","./data.js","./data-tin.js","./manifest.webmanifest","./icon-192.png","./icon-512.png","./icon-maskable-512.png","./apple-touch-icon.png"];
+var CACHE = "toan-tu-duy-v8";
+var FILES = ["./","./index.html","./schulte.html","./cubes.html","./tau.html","./tau-voice.bin","./data.js","./data-tin.js","./manifest.webmanifest","./icon-192.png","./icon-512.png","./icon-maskable-512.png","./apple-touch-icon.png"];
 self.addEventListener("install", function(e){
   e.waitUntil(caches.open(CACHE).then(function(c){ return c.addAll(FILES); }).then(function(){ return self.skipWaiting(); }));
 });
